@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>InvoiceChaser</title>
+<style>
+body{font-family:Arial,sans-serif;max-width:600px;margin:20px auto;padding:20px;background:#f9f9f9}
+h1{text-align:center}
+form{display:flex;flex-direction:column;gap:8px;background:white;padding:16px;border-radius:10px}
+input,button{padding:10px;border-radius:8px;border:1px solid #ccc;font-size:16px}
+button{background:#16a34a;color:white;border:none;font-weight:bold}
+.invoice{background:white;padding:12px;border-radius:10px;margin-top:10px;display:flex;justify-content:space-between}
+.overdue{color:red;font-weight:bold}
+.paid{color:green;font-weight:bold}
+</style>
+</head>
+<body>
+<h1>InvoiceChaser</h1>
+<form id="f">
+<input id="name" placeholder="Komu - např. Firma s.r.o." required>
+<input id="amount" type="number" placeholder="Částka v Kč" required>
+<label>Splatnost:</label>
+<input id="due" type="date" required>
+<button>Přidat fakturu</button>
+</form>
+<div id="list"></div>
+<script>
+let invoices = JSON.parse(localStorage.getItem('inv')||'[]');
+function render(){
+  let list = document.getElementById('list');
+  list.innerHTML = '';
+  invoices.forEach((inv,i)=>{
+    let today = new Date(); today.setHours(0,0,0,0);
+    let due = new Date(inv.due);
+    let status = inv.paid ? '<span class="paid">ZAPLACENO</span>' : (due < today ? '<span class="overdue">PO SPLATNOSTI</span>' : 'Čeká na zaplacení');
+    let div = document.createElement('div');
+    div.className='invoice';
+    div.innerHTML = `<div><b>${inv.name}</b><br>${inv.amount} Kč<br>Splatnost: ${due.toLocaleDateString('cs-CZ')}<br>${status}</div><div><button onclick="toggle(${i})">${inv.paid?'Vrátit':'Zaplaceno'}</button><br><br><button onclick="del(${i})" style="background:#dc2626">Smazat</button></div>`;
+    list.appendChild(div);
+  });
+  localStorage.setItem('inv', JSON.stringify(invoices));
+}
+function toggle(i){ invoices[i].paid = !invoices[i].paid; render(); }
+function del(i){ invoices.splice(i,1); render(); }
+document.getElementById('f').addEventListener('submit', e=>{
+  e.preventDefault();
+  invoices.push({name:document.getElementById('name').value, amount:document.getElementById('amount').value, due:document.getElementById('due').value, paid:false});
+  e.target.reset(); render();
+});
+render();
+</script>
+</body>
+</html>
